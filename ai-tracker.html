@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Learning Tracker</title>
+  <meta name="description" content="Track your AI learning journey — pink pastel dashboard with heatmaps, streaks, and progress.">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config={theme:{extend:{colors:{pink:{50:'#fdf2f8',100:'#fce7f3',200:'#fbcfe8',300:'#f9a8d4',400:'#f472b6',500:'#ec4899',600:'#db2777'},rose:{50:'#fff1f2',100:'#ffe4e6',200:'#fecdd3',300:'#fda4af',400:'#fb7185'},lavender:{50:'#f5f3ff',100:'#ede9fe',200:'#ddd6fe',300:'#c4b5fd',400:'#a78bfa'}},fontFamily:{sans:['Plus Jakarta Sans','ui-sans-serif','system-ui']},borderRadius:{xl:'12px','2xl':'16px','3xl':'24px'}}}}
+  </script>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#fdf2f8;font-family:'Plus Jakarta Sans',sans-serif}
+    ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:#fce7f3}::-webkit-scrollbar-thumb{background:#f9a8d4;border-radius:3px}
+    .dark-theme{background:#0f0a1a;color:#fce7f3}.dark-theme .cd{background:#1a0f2e!important;border-color:#2d1b4e!important}
+    .dark-theme .cd:hover{background:#221640!important}.dark-theme .dt{color:#fce7f3!important}.dark-theme .ds{color:#c4b5fd!important}
+    .dark-theme input,.dark-theme textarea,.dark-theme select{background:#1a0f2e!important;color:#fce7f3!important;border-color:#2d1b4e!important}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}.ani{animation:fadeIn .3s ease-out}
+    @keyframes slideInRight{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}.toast{animation:slideInRight .3s ease-out;position:fixed;bottom:20px;right:20px;z-index:9999}
+    @keyframes pulse{0%{opacity:1}50%{opacity:0.6}100%{opacity:1}}.pulse{animation:pulse 0.6s ease-in-out}
+    @keyframes cellPulse{0%{transform:scale(1)}50%{transform:scale(1.2)}100%{transform:scale(1)}}.cellPulse{animation:cellPulse 0.5s ease-out}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const{useState,useEffect,useCallback,useMemo,useRef}=React;
+
+const PHASES=[
+{id:'p1',title:'Phase 1 — Foundations',emoji:'🏗️',timeline:'1–2 months',color:'pink',hexColor:'#ec4899',sections:[
+{title:'🐍 Python',topics:[
+{id:'p1s1t1',name:'Basics',desc:'Variables, loops, functions, conditionals'},
+{id:'p1s1t2',name:'Data Structures',desc:'Lists, dicts, sets, tuples'},
+{id:'p1s1t3',name:'OOP',desc:'Classes, objects, inheritance'},
+{id:'p1s1t4',name:'File Handling',desc:'Read/write files, JSON, CSV'},
+{id:'p1s1t5',name:'Libraries',desc:'NumPy, Pandas basics'},
+{id:'p1s1t6',name:'Virtual Environments',desc:'pip, venv, requirements.txt'},
+{id:'p1s1t7',name:'APIs',desc:'requests library, calling REST APIs'}]},
+{title:'📐 Linear Algebra',topics:[
+{id:'p1s2t1',name:'Vectors',desc:'Dot product, magnitude'},
+{id:'p1s2t2',name:'Matrices',desc:'Multiplication, transpose, inverse'},
+{id:'p1s2t3',name:'Eigenvalues',desc:'Intuitive meaning'},
+{id:'p1s2t4',name:'Why it matters',desc:'Embeddings are vectors, attention is matrix math'}]},
+{title:'📊 Probability & Statistics',topics:[
+{id:'p1s3t1',name:'Probability basics',desc:'Events, conditional probability, Bayes'},
+{id:'p1s3t2',name:'Distributions',desc:'Normal, Bernoulli, Softmax'},
+{id:'p1s3t3',name:'Mean, Variance',desc:'How models measure uncertainty'},
+{id:'p1s3t4',name:'Why it matters',desc:'LLMs output probability distributions over tokens'}]},
+{title:'🤖 Basic Machine Learning',topics:[
+{id:'p1s4t1',name:'Supervised Learning',desc:'Classification, regression'},
+{id:'p1s4t2',name:'Unsupervised Learning',desc:'Clustering, dimensionality reduction'},
+{id:'p1s4t3',name:'Training',desc:'Loss functions, gradient descent, backprop'},
+{id:'p1s4t4',name:'Overfitting',desc:'Train/test split, regularization'},
+{id:'p1s4t5',name:'Evaluation',desc:'Accuracy, F1, precision, recall'}]},
+{title:'🔄 How Transformers Work',topics:[
+{id:'p1s5t1',name:'Attention mechanism',desc:'What paying attention means in math'},
+{id:'p1s5t2',name:'Self-attention',desc:'Each token looks at every other token'},
+{id:'p1s5t3',name:'Multi-head attention',desc:'Multiple attention perspectives'},
+{id:'p1s5t4',name:'Encoder vs Decoder',desc:'BERT=encoder, GPT=decoder'},
+{id:'p1s5t5',name:'Positional encoding',desc:'How word order is preserved'},
+{id:'p1s5t6',name:'Feed forward layers',desc:'What happens after attention'}]},
+{title:'🧠 How LLMs Work',topics:[
+{id:'p1s6t1',name:'Pre-training',desc:'Trained on internet-scale text'},
+{id:'p1s6t2',name:'RLHF',desc:'How ChatGPT follows instructions'},
+{id:'p1s6t3',name:'Inference',desc:'Generates one token at a time'},
+{id:'p1s6t4',name:'Temperature',desc:'How randomness is controlled'},
+{id:'p1s6t5',name:'System prompt',desc:'How Claude/GPT behavior is shaped'}]},
+{title:'🔤 Tokens, Embeddings, Context',topics:[
+{id:'p1s7t1',name:'Tokenization',desc:'How text is split into pieces'},
+{id:'p1s7t2',name:'Token limits',desc:'Why prompts have length limits'},
+{id:'p1s7t3',name:'Embeddings',desc:'Words become vectors'},
+{id:'p1s7t4',name:'Semantic similarity',desc:'Similar meanings = similar vectors'},
+{id:'p1s7t5',name:'Context window',desc:'How much the model remembers'}]},
+{title:'💬 Prompt Engineering',topics:[
+{id:'p1s8t1',name:'Zero-shot',desc:'Ask directly with no examples'},
+{id:'p1s8t2',name:'Few-shot',desc:'Give 2–3 examples in the prompt'},
+{id:'p1s8t3',name:'Chain of Thought',desc:'Think step by step'},
+{id:'p1s8t4',name:'System prompts',desc:'Setting role/behavior'},
+{id:'p1s8t5',name:'Output formatting',desc:'JSON, bullet points, tables'},
+{id:'p1s8t6',name:'Prompt injection',desc:'What it is and why it matters'}]}
+]},
+{id:'p2',title:'Phase 2 — Generative AI',emoji:'🎨',timeline:'2–3 months',color:'fuchsia',hexColor:'#e879f9',sections:[
+{title:'🖼️ Image Generation',topics:[
+{id:'p2s1t1',name:'Diffusion Models',desc:'How Stable Diffusion works'},
+{id:'p2s1t2',name:'GANs',desc:'Generator vs Discriminator'},
+{id:'p2s1t3',name:'DALL-E & Midjourney',desc:'Text-to-image pipelines'},
+{id:'p2s1t4',name:'ControlNet',desc:'Guided image generation'},
+{id:'p2s1t5',name:'Inpainting',desc:'Editing parts of images with AI'}]},
+{title:'🎵 Audio & Speech',topics:[
+{id:'p2s2t1',name:'Text-to-Speech',desc:'ElevenLabs, Bark, VITS'},
+{id:'p2s2t2',name:'Speech-to-Text',desc:'Whisper, transcription APIs'},
+{id:'p2s2t3',name:'Voice Cloning',desc:'How voice replication works'},
+{id:'p2s2t4',name:'Music Generation',desc:'MusicLM, Suno AI'}]},
+{title:'📝 Text Generation',topics:[
+{id:'p2s3t1',name:'Fine-tuning LLMs',desc:'LoRA, QLoRA, adapters'},
+{id:'p2s3t2',name:'RAG',desc:'Retrieval-Augmented Generation'},
+{id:'p2s3t3',name:'Summarization',desc:'Abstractive vs extractive'},
+{id:'p2s3t4',name:'Code Generation',desc:'Codex, StarCoder, Copilot'},
+{id:'p2s3t5',name:'Creative Writing',desc:'Story generation, style transfer'}]},
+{title:'🎬 Video Generation',topics:[
+{id:'p2s4t1',name:'Text-to-Video',desc:'Sora, Runway, Pika'},
+{id:'p2s4t2',name:'Video Editing AI',desc:'Frame interpolation, upscaling'},
+{id:'p2s4t3',name:'Deepfakes',desc:'Ethics and detection'}]}
+]},
+{id:'p3',title:'Phase 3 — AI Agents',emoji:'🤖',timeline:'2–3 months',color:'rose',hexColor:'#fb7185',sections:[
+{title:'🛠️ Agent Fundamentals',topics:[
+{id:'p3s1t1',name:'What is an Agent',desc:'LLM + Tools + Memory + Planning'},
+{id:'p3s1t2',name:'ReAct Pattern',desc:'Reason + Act loop'},
+{id:'p3s1t3',name:'Tool Use',desc:'Function calling, API integration'},
+{id:'p3s1t4',name:'Memory Systems',desc:'Short-term, long-term, episodic'},
+{id:'p3s1t5',name:'Planning',desc:'Task decomposition strategies'}]},
+{title:'🔧 Agent Frameworks',topics:[
+{id:'p3s2t1',name:'LangChain',desc:'Chains, agents, tools ecosystem'},
+{id:'p3s2t2',name:'LlamaIndex',desc:'Data indexing and retrieval'},
+{id:'p3s2t3',name:'AutoGPT',desc:'Autonomous goal-driven agents'},
+{id:'p3s2t4',name:'CrewAI',desc:'Multi-agent collaboration'},
+{id:'p3s2t5',name:'Semantic Kernel',desc:'Microsoft agent framework'}]},
+{title:'💾 Vector Databases',topics:[
+{id:'p3s3t1',name:'What are Vector DBs',desc:'Store and search embeddings'},
+{id:'p3s3t2',name:'Pinecone',desc:'Managed vector database'},
+{id:'p3s3t3',name:'ChromaDB',desc:'Open-source embedding store'},
+{id:'p3s3t4',name:'Weaviate',desc:'AI-native vector search'},
+{id:'p3s3t5',name:'FAISS',desc:'Facebook similarity search'}]}
+]},
+{id:'p4',title:'Phase 4 — Agentic AI',emoji:'🚀',timeline:'2–3 months',color:'violet',hexColor:'#a78bfa',sections:[
+{title:'🌐 Multi-Agent Systems',topics:[
+{id:'p4s1t1',name:'Agent Communication',desc:'Message passing, protocols'},
+{id:'p4s1t2',name:'Orchestration',desc:'Managing multiple agents'},
+{id:'p4s1t3',name:'Consensus',desc:'How agents agree on actions'},
+{id:'p4s1t4',name:'Delegation',desc:'Task routing between agents'}]},
+{title:'🔄 Advanced Patterns',topics:[
+{id:'p4s2t1',name:'Self-reflection',desc:'Agents evaluating their output'},
+{id:'p4s2t2',name:'Iterative Refinement',desc:'Improve through multiple passes'},
+{id:'p4s2t3',name:'Human-in-the-loop',desc:'When to ask for human input'},
+{id:'p4s2t4',name:'Guardrails',desc:'Safety constraints for agents'},
+{id:'p4s2t5',name:'Error Recovery',desc:'Handling failures gracefully'}]},
+{title:'📊 Evaluation & Testing',topics:[
+{id:'p4s3t1',name:'Agent Benchmarks',desc:'Measuring agent performance'},
+{id:'p4s3t2',name:'A/B Testing',desc:'Comparing agent strategies'},
+{id:'p4s3t3',name:'Observability',desc:'Logging, tracing, debugging'},
+{id:'p4s3t4',name:'Cost Optimization',desc:'Token usage and API costs'}]}
+]},
+{id:'p5',title:'Phase 5 — Advanced & Production',emoji:'⚡',timeline:'3+ months',color:'purple',hexColor:'#c084fc',sections:[
+{title:'🏭 MLOps & Deployment',topics:[
+{id:'p5s1t1',name:'Model Serving',desc:'FastAPI, TorchServe, Triton'},
+{id:'p5s1t2',name:'Containerization',desc:'Docker for ML models'},
+{id:'p5s1t3',name:'CI/CD for ML',desc:'Automated training pipelines'},
+{id:'p5s1t4',name:'Monitoring',desc:'Model drift, performance tracking'},
+{id:'p5s1t5',name:'Scaling',desc:'GPU clusters, load balancing'}]},
+{title:'🔒 Safety & Ethics',topics:[
+{id:'p5s2t1',name:'AI Alignment',desc:'Making AI do what we want'},
+{id:'p5s2t2',name:'Bias & Fairness',desc:'Detecting and mitigating bias'},
+{id:'p5s2t3',name:'Content Filtering',desc:'Preventing harmful outputs'},
+{id:'p5s2t4',name:'Privacy',desc:'Data protection, federated learning'},
+{id:'p5s2t5',name:'Regulation',desc:'EU AI Act, responsible AI'}]},
+{title:'🧪 Research Frontiers',topics:[
+{id:'p5s3t1',name:'Mixture of Experts',desc:'MoE architectures'},
+{id:'p5s3t2',name:'Multimodal Models',desc:'GPT-4V, Gemini vision+text'},
+{id:'p5s3t3',name:'Small Language Models',desc:'Phi, Mistral, efficiency'},
+{id:'p5s3t4',name:'Neuromorphic Computing',desc:'Brain-inspired hardware'},
+{id:'p5s3t5',name:'AGI Discourse',desc:'Current thinking on general AI'}]}
+]}
+];
+
+const QUOTES=[
+{text:"Every expert was once a beginner.",author:"Helen Hayes"},
+{text:"The best time to start was yesterday. The next best time is now.",author:"Unknown"},
+{text:"Build things. Break things. Learn things.",author:"AI Ethos"},
+{text:"The only way to do great work is to love what you do.",author:"Steve Jobs"},
+{text:"Intelligence is the ability to adapt to change.",author:"Stephen Hawking"},
+{text:"Learning never exhausts the mind.",author:"Leonardo da Vinci"},
+{text:"Artificial intelligence is the new electricity.",author:"Andrew Ng"},
+{text:"The future belongs to those who learn more skills.",author:"Robert Kiyosaki"},
+{text:"In the middle of difficulty lies opportunity.",author:"Albert Einstein"},
+{text:"Stay hungry, stay foolish.",author:"Steve Jobs"},
+{text:"The more I learn, the more I realize how much I don't know.",author:"Albert Einstein"},
+{text:"Code is like humor. When you have to explain it, it's bad.",author:"Cory House"}
+];
+
+const HM_COLORS=['#fce7f3','#fbcfe8','#f9a8d4','#f472b6','#db2777'];
+const HM_DARK=['#1a0f2e','#3b1f5e','#6b2fa0','#9333ea','#c084fc'];
+
+function fmt(d){return d.toISOString().slice(0,10)}
+function calcStreak(activity){
+  let streak=0;const d=new Date();d.setHours(0,0,0,0);
+  if(!activity[fmt(d)])d.setDate(d.getDate()-1);
+  while(activity[fmt(d)]>0){streak++;d.setDate(d.getDate()-1)}
+  return streak;
+}
+function getAllTopics(phases){
+  const t=[];phases.forEach(p=>p.sections.forEach(s=>s.topics.forEach(tp=>t.push(tp))));return t;
+}
+
+// === SVG Icon helper ===
+function Icon({icon,size=16,className=''}){
+  const ref=useRef(null);
+  useEffect(()=>{
+    if(ref.current&&icon){
+      ref.current.innerHTML='';
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('width',size);svg.setAttribute('height',size);
+      svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');
+      svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','2');
+      svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');
+      if(icon.length){icon.forEach(([tag,attrs])=>{
+        const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+        Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));svg.appendChild(el);
+      })}
+      ref.current.appendChild(svg);
+    }
+  },[icon,size]);
+  return <span ref={ref} className={className} style={{display:'inline-flex',alignItems:'center'}}/>;
+}
+
+// === TOAST NOTIFICATION ===
+function Toast({message,type='success',onClose}){
+  useEffect(()=>{
+    const timer=setTimeout(onClose,2500);
+    return()=>clearTimeout(timer);
+  },[onClose]);
+  const bg=type==='success'?'bg-green-500':'bg-pink-500';
+  return(
+    <div className={`toast ${bg} text-white rounded-xl px-4 py-3 shadow-lg text-sm font-medium flex items-center gap-2`}>
+      <span>{type==='success'?'✓':'!'}</span> {message}
+    </div>
+  );
+}
+
+// === HEADER ===
+function Header({dark,setDark,streak,todayCount,dailyGoal,setDailyGoal,pulseKey}){
+  const quote=QUOTES[Math.floor(Date.now()/86400000)%QUOTES.length];
+  return(
+    <div className="mb-6 ani">
+      <div className={`${dark?'cd':''} bg-white rounded-2xl border border-pink-200 shadow-sm p-6`}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="text-3xl">🧠</span>
+            <div>
+              <h1 className={`text-xl font-bold ${dark?'dt':'text-gray-800'}`}>AI Learning Tracker</h1>
+              <p className={`text-xs ${dark?'ds':'text-gray-400'}`}>Your personal AI mastery dashboard</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2 bg-pink-50 px-3 py-1.5 rounded-xl border border-pink-200">
+              <span className="text-lg">🔥</span>
+              <span className="text-sm font-bold font-mono text-pink-600">{streak} day streak</span>
+            </div>
+            <div className={`flex items-center gap-2 bg-pink-50 px-3 py-1.5 rounded-xl border border-pink-200 ${pulseKey?'pulse':''}`} key={pulseKey}>
+              <span className="text-lg">🎯</span>
+              <span className="text-sm font-mono text-pink-600">{todayCount}/{dailyGoal} today</span>
+              <select value={dailyGoal} onChange={e=>setDailyGoal(Number(e.target.value))}
+                className="text-xs bg-transparent border-none text-pink-500 font-medium cursor-pointer outline-none">
+                {[1,2,3,5,7,10].map(n=><option key={n} value={n}>Goal: {n}</option>)}
+              </select>
+            </div>
+            <button onClick={()=>setDark(!dark)}
+              className="w-9 h-9 rounded-xl border border-pink-200 flex items-center justify-center hover:bg-pink-100 transition-colors text-pink-500">
+              {dark?'☀️':'🌙'}
+            </button>
+          </div>
+        </div>
+        <div className={`mt-3 text-center text-xs italic ${dark?'ds':'text-gray-400'}`}>
+          "{quote.text}" — {quote.author}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// === STATS BAR ===
+function StatsBar({phases,checked,dark}){
+  const allTopics=useMemo(()=>getAllTopics(phases),[phases]);
+  const total=allTopics.length;
+  const done=allTopics.filter(t=>checked[t.id]).length;
+  const pct=total?Math.round(done/total*100):0;
+  const stats=[
+    {label:'Completed',value:done,icon:'✅',color:'#ec4899'},
+    {label:'Remaining',value:total-done,icon:'📋',color:'#f472b6'},
+    {label:'Progress',value:pct+'%',icon:'📈',color:'#e879f9'},
+    {label:'Total Topics',value:total,icon:'📚',color:'#a78bfa'},
+  ];
+  return(
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 ani">
+      {stats.map((s,i)=>(
+        <div key={i} className={`${dark?'cd':''} bg-white rounded-2xl border border-pink-200 shadow-sm p-4 hover:shadow-md transition-shadow`}>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-lg">{s.icon}</span>
+            <span className={`text-xs font-medium ${dark?'ds':'text-gray-400'}`}>{s.label}</span>
+          </div>
+          <p className="text-2xl font-bold font-mono" style={{color:s.color}}>{s.value}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// === HEATMAP ===
+function Heatmap({activity,dark}){
+  const weeks=useMemo(()=>{
+    const today=new Date();today.setHours(0,0,0,0);
+    const start=new Date(today);start.setDate(start.getDate()-363);
+    start.setDate(start.getDate()-start.getDay());
+    const w=[];let week=[];
+    const d=new Date(start);
+    while(d<=today){
+      const key=fmt(d);const count=activity[key]||0;
+      week.push({date:key,count,day:d.getDay(),isToday:key===fmt(today),dateObj:new Date(d)});
+      if(week.length===7){w.push(week);week=[];}
+      d.setDate(d.getDate()+1);
+    }
+    if(week.length)w.push(week);
+    return w;
+  },[activity]);
+  const colors=dark?HM_DARK:HM_COLORS;
+  const ci=c=>c===0?0:c===1?1:c<=3?2:c<=5?3:4;
+  const dayLabels=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const getMonth=cell=>months[cell.dateObj.getMonth()];
+  const getTooltip=cell=>{
+    const d=cell.dateObj;
+    const dayName=d.toLocaleDateString('en',{weekday:'long'});
+    const dateStr=d.toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'});
+    const topicText=cell.count===1?'1 topic':cell.count===0?'No topics':`${cell.count} topics`;
+    return `${dayName}, ${dateStr}: ${topicText}`;
+  };
+  return(
+    <div className={`${dark?'cd':''} bg-white rounded-2xl border border-pink-200 shadow-sm p-5 mb-6 ani`}>
+      <h2 className={`text-base font-semibold mb-4 ${dark?'dt':'text-gray-800'}`}>📅 Contribution Heatmap</h2>
+      <div className="overflow-x-auto">
+        <div style={{display:'flex',gap:'6px',minWidth:'max-content',alignItems:'flex-start'}}>
+          {/* Weekday labels */}
+          <div style={{display:'flex',flexDirection:'column',gap:'3px'}}>
+            <div style={{height:'20px'}}/>
+            {dayLabels.map((l,i)=><div key={i} style={{width:20,height:12,fontSize:'10px',color:dark?'#c4b5fd':'#9ca3af',fontWeight:'500',textAlign:'right',lineHeight:'12px'}}>{l}</div>)}
+          </div>
+          {/* Week columns */}
+          <div style={{display:'flex',gap:'3px',minWidth:'max-content'}}>
+            {weeks.map((w,wi)=>{
+              const m=getMonth(w[0]);
+              const showMonth=wi===0||getMonth(weeks[wi-1][0])!==m;
+              return(
+                <div key={wi} style={{display:'flex',flexDirection:'column',gap:'3px'}}>
+                  {/* Month label */}
+                  <div style={{height:'20px',fontSize:'11px',color:dark?'#c4b5fd':'#9ca3af',fontWeight:'600',paddingLeft:'1px',lineHeight:'20px'}}>
+                    {showMonth?m:''}
+                  </div>
+                  {/* Day squares */}
+                  {w.map((cell,di)=>(
+                    <div key={di} title={getTooltip(cell)}
+                      style={{width:12,height:12,borderRadius:2,background:colors[ci(cell.count)],cursor:'pointer',transition:'all 0.15s ease',boxShadow:cell.isToday?`0 0 6px ${dark?'#c084fc':'#ec4899'}`:'none'}}
+                      className={cell.isToday?'cellPulse':''}
+                      onMouseOver={e=>e.target.style.transform='scale(1.35)'}
+                      onMouseOut={e=>e.target.style.transform='scale(1)'}/>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+      <div className="flex items-center gap-2 mt-4">
+        <span className={`text-xs font-medium ${dark?'ds':'text-gray-400'}`}>Less</span>
+        {colors.map((c,i)=><div key={i} style={{width:11,height:11,borderRadius:1.5,background:c}}/>)}
+        <span className={`text-xs font-medium ${dark?'ds':'text-gray-400'}`}>More</span>
+      </div>
+    </div>
+  );
+}
+
+// === ANALYTICS ===
+function Analytics({activity,dark}){
+  const weeklyData=useMemo(()=>{
+    const data=[];const today=new Date();today.setHours(0,0,0,0);
+    for(let w=11;w>=0;w--){
+      let sum=0;
+      for(let d=0;d<7;d++){
+        const dt=new Date(today);dt.setDate(dt.getDate()-w*7-d);
+        sum+=(activity[fmt(dt)]||0);
+      }
+      const wStart=new Date(today);wStart.setDate(wStart.getDate()-w*7-6);
+      data.push({week:'W'+(12-w),sum,label:wStart.toLocaleDateString('en',{month:'short',day:'numeric'})});
+    }
+    return data;
+  },[activity]);
+  const max=Math.max(...weeklyData.map(w=>w.sum),1);
+  return(
+    <div className={`${dark?'cd':''} bg-white rounded-2xl border border-pink-200 shadow-sm p-5 mb-6 ani`}>
+      <h2 className={`text-base font-semibold mb-3 ${dark?'dt':'text-gray-800'}`}>📊 Weekly Activity</h2>
+      <svg viewBox="0 0 480 100" className="w-full">
+        {weeklyData.map((w,i)=>{
+          const bh=max?w.sum/max*80:0;
+          return <g key={i}>
+            <rect x={i*40+4} y={90-bh} width={30} height={bh} rx={4} fill={dark?'#c084fc':'#f472b6'} opacity={0.8}>
+              <title>{w.label}: {w.sum} topics</title>
+            </rect>
+            <text x={i*40+19} y={98} textAnchor="middle" fontSize="7" fill={dark?'#c4b5fd':'#9ca3af'}>{w.week}</text>
+          </g>;
+        })}
+      </svg>
+    </div>
+  );
+}
+
+// === SEARCH BAR ===
+function SearchBar({query,setQuery,onAdd,dark}){
+  return(
+    <div className="flex gap-3 mb-6 ani">
+      <div className={`flex-1 flex items-center gap-2 ${dark?'cd':''} bg-white rounded-2xl border border-pink-200 px-4 py-2.5 shadow-sm`}>
+        <span className="text-pink-400">🔍</span>
+        <input value={query} onChange={e=>setQuery(e.target.value)}
+          placeholder="Search topics..." className={`flex-1 outline-none bg-transparent text-sm ${dark?'dt':'text-gray-700'}`}/>
+        {query&&<button onClick={()=>setQuery('')} className="text-pink-400 hover:text-pink-600 text-sm">✕</button>}
+      </div>
+      <button onClick={onAdd}
+        className="bg-pink-500 hover:bg-pink-600 text-white rounded-2xl px-4 py-2.5 text-sm font-medium transition-colors shadow-sm flex items-center gap-1.5">
+        <span>＋</span> Add Topic
+      </button>
+    </div>
+  );
+}
+
+// === TOPIC ROW ===
+function TopicRow({topic,done,onToggle,onOpenNote,hasNote,dark}){
+  return(
+    <div className={`flex items-start gap-3 p-2.5 rounded-xl ${dark?'hover:bg-purple-900/30':'hover:bg-pink-50'} cursor-pointer transition-colors group`}>
+      <button onClick={()=>onToggle(topic.id)}
+        className={`mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-all
+          ${done?'bg-pink-500 border-pink-500':'border-pink-300 hover:border-pink-500'}`}>
+        {done&&<span className="text-white text-xs font-bold">✓</span>}
+      </button>
+      <div className="flex-1 min-w-0">
+        <p className={`text-sm font-medium ${done?'line-through text-gray-400':dark?'dt':'text-gray-700'}`}>{topic.name}</p>
+        <p className={`text-xs mt-0.5 ${dark?'ds':'text-gray-400'}`}>{topic.desc}</p>
+      </div>
+      <button onClick={()=>onOpenNote(topic.id)}
+        className="opacity-0 group-hover:opacity-100 transition-opacity text-pink-400 hover:text-pink-600 p-1 rounded-lg hover:bg-pink-100">
+        📝
+      </button>
+      {hasNote&&<div className="w-1.5 h-1.5 rounded-full bg-pink-400 mt-2 flex-shrink-0"/>}
+    </div>
+  );
+}
+
+// === SECTION GROUP ===
+function SectionGroup({sec,checked,onToggle,onOpenNote,notes,dark}){
+  return(
+    <div className="mb-3">
+      <h4 className={`text-sm font-semibold mb-2 ${dark?'dt':'text-gray-700'}`}>{sec.title}</h4>
+      <div className="space-y-0.5">
+        {sec.topics.map(t=>(
+          <TopicRow key={t.id} topic={t} done={!!checked[t.id]} onToggle={onToggle}
+            onOpenNote={onOpenNote} hasNote={!!notes[t.id]} dark={dark}/>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// === PHASE CARD ===
+function PhaseCard({phase,checked,openPhases,togglePhase,onToggle,onOpenNote,notes,dark}){
+  const allT=[];phase.sections.forEach(s=>s.topics.forEach(t=>allT.push(t)));
+  const total=allT.length;const done=allT.filter(t=>checked[t.id]).length;
+  const pct=total?Math.round(done/total*100):0;
+  const open=openPhases.includes(phase.id);
+  return(
+    <div className={`${dark?'cd':''} bg-white rounded-2xl border border-pink-200 shadow-sm mb-4 ani transition-shadow hover:shadow-md`}>
+      <div onClick={()=>togglePhase(phase.id)}
+        className={`flex items-center justify-between p-5 cursor-pointer ${dark?'hover:bg-purple-900/20':'hover:bg-pink-50'} rounded-2xl transition-colors`}>
+        <div className="flex items-center gap-3">
+          <span className="text-2xl">{phase.emoji}</span>
+          <div>
+            <h3 className={`font-semibold text-base ${dark?'dt':'text-gray-800'}`}>{phase.title}</h3>
+            <p className={`text-xs ${dark?'ds':'text-gray-400'}`}>{phase.timeline}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-4">
+          <div className={`w-24 h-2 ${dark?'bg-purple-900/50':'bg-pink-100'} rounded-full overflow-hidden`}>
+            <div className="h-full rounded-full transition-all duration-500" style={{width:`${pct}%`,background:phase.hexColor}}/>
+          </div>
+          <span className="text-sm font-mono font-semibold" style={{color:phase.hexColor}}>{done}/{total}</span>
+          <span className={`text-pink-400 transition-transform duration-200 ${open?'rotate-180':''}`}>▼</span>
+        </div>
+      </div>
+      {open&&(
+        <div className="px-5 pb-5 space-y-4">
+          {phase.sections.map(sec=><SectionGroup key={sec.title} sec={sec} checked={checked} onToggle={onToggle} onOpenNote={onOpenNote} notes={notes} dark={dark}/>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// === NOTES MODAL ===
+function NotesModal({topicId,notes,setNotes,onClose,dark}){
+  const[text,setText]=useState(notes[topicId]||'');
+  const allTopics=getAllTopics(PHASES);
+  const topic=allTopics.find(t=>t.id===topicId);
+  return(
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}
+      style={{background:'rgba(0,0,0,0.4)',backdropFilter:'blur(4px)'}}>
+      <div onClick={e=>e.stopPropagation()}
+        className={`${dark?'cd':'bg-white'} w-full max-w-md rounded-2xl shadow-xl p-6 ani`} style={dark?{background:'#1a0f2e'}:{}}>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className={`font-semibold ${dark?'dt':'text-gray-800'}`}>📝 Notes — {topic?.name||topicId}</h3>
+          <button onClick={onClose} className="text-pink-400 hover:text-pink-600">✕</button>
+        </div>
+        <textarea value={text} onChange={e=>setText(e.target.value)} rows={6}
+          className={`w-full rounded-xl border border-pink-200 p-3 text-sm outline-none focus:border-pink-400 resize-none ${dark?'':'bg-pink-50/50 text-gray-700'}`}
+          placeholder="Write your notes here..."/>
+        <div className="flex gap-2 mt-3">
+          <button onClick={()=>{setNotes({...notes,[topicId]:text});onClose();}}
+            className="bg-pink-500 hover:bg-pink-600 text-white rounded-xl px-4 py-2 text-sm font-medium transition-colors flex-1">Save</button>
+          <button onClick={()=>{const n={...notes};delete n[topicId];setNotes(n);onClose();}}
+            className="bg-red-100 hover:bg-red-200 text-red-600 rounded-xl px-4 py-2 text-sm font-medium transition-colors">Delete</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// === ADD TOPIC MODAL ===
+function AddTopicModal({onClose,onAdd,dark}){
+  const[name,setName]=useState('');const[desc,setDesc]=useState('');const[phaseId,setPhaseId]=useState('p1');
+  const submit=()=>{
+    if(!name.trim()||!desc.trim())return;
+    onAdd({id:'custom_'+Date.now(),name:name.trim(),desc:desc.trim(),phaseId,custom:true});
+    onClose();
+  };
+  return(
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}
+      style={{background:'rgba(0,0,0,0.4)',backdropFilter:'blur(4px)'}}>
+      <div onClick={e=>e.stopPropagation()}
+        className={`${dark?'cd':'bg-white'} w-full max-w-md rounded-2xl shadow-xl p-6 ani`} style={dark?{background:'#1a0f2e'}:{}}>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className={`font-semibold ${dark?'dt':'text-gray-800'}`}>＋ Add Custom Topic</h3>
+          <button onClick={onClose} className="text-pink-400 hover:text-pink-600">✕</button>
+        </div>
+        <div className="space-y-3">
+          <input value={name} onChange={e=>setName(e.target.value)} placeholder="Topic name"
+            className={`w-full rounded-xl border border-pink-200 p-3 text-sm outline-none focus:border-pink-400 ${dark?'':'bg-pink-50/50 text-gray-700'}`}/>
+          <input value={desc} onChange={e=>setDesc(e.target.value)} placeholder="Description"
+            className={`w-full rounded-xl border border-pink-200 p-3 text-sm outline-none focus:border-pink-400 ${dark?'':'bg-pink-50/50 text-gray-700'}`}/>
+          <select value={phaseId} onChange={e=>setPhaseId(e.target.value)}
+            className={`w-full rounded-xl border border-pink-200 p-3 text-sm outline-none focus:border-pink-400 ${dark?'':'bg-pink-50/50 text-gray-700'}`}>
+            {PHASES.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}
+          </select>
+        </div>
+        <button onClick={submit}
+          className="mt-4 w-full bg-pink-500 hover:bg-pink-600 text-white rounded-xl px-4 py-2.5 text-sm font-medium transition-colors">
+          Add Topic
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// === MAIN APP ===
+function App(){
+  const saved=JSON.parse(localStorage.getItem('aitracker-v2')||'{}');
+  const[checked,setChecked]=useState(saved.checked||{});
+  const[activity,setActivity]=useState(saved.activity||{});
+  const[notes,setNotes]=useState(saved.notes||{});
+  const[customTopics,setCustomTopics]=useState(saved.customTopics||[]);
+  const[dailyGoal,setDailyGoal]=useState(saved.dailyGoal||3);
+  const[dark,setDark]=useState(saved.theme==='dark');
+  const[openPhases,setOpenPhases]=useState(saved.openPhases||['p1']);
+  const[query,setQuery]=useState('');
+  const[notesOpen,setNotesOpen]=useState(null);
+  const[addOpen,setAddOpen]=useState(false);
+  const[toast,setToast]=useState(null);
+  const[pulseKey,setPulseKey]=useState(0);
+
+  // Build phases with custom topics
+  const phases=useMemo(()=>{
+    return PHASES.map(p=>{
+      const custom=customTopics.filter(ct=>ct.phaseId===p.id);
+      if(!custom.length)return p;
+      return{...p,sections:[...p.sections,{title:'⭐ Custom Topics',topics:custom}]};
+    });
+  },[customTopics]);
+
+  // Filter
+  const filtered=useMemo(()=>{
+    if(!query)return phases;
+    const q=query.toLowerCase();
+    return phases.map(p=>({...p,sections:p.sections.map(s=>({...s,topics:s.topics.filter(t=>
+      t.name.toLowerCase().includes(q)||t.desc.toLowerCase().includes(q)
+    )})).filter(s=>s.topics.length>0)})).filter(p=>p.sections.length>0);
+  },[phases,query]);
+
+  // Persist
+  useEffect(()=>{
+    localStorage.setItem('aitracker-v2',JSON.stringify({checked,activity,notes,customTopics,dailyGoal,theme:dark?'dark':'light',openPhases}));
+  },[checked,activity,notes,customTopics,dailyGoal,dark,openPhases]);
+
+  const toggleTopic=useCallback((id)=>{
+    const now=!checked[id];
+    setChecked(prev=>({...prev,[id]:now}));
+    const today=fmt(new Date());
+    setActivity(prev=>({...prev,[today]:(prev[today]||0)+(now?1:-1)}));
+    
+    // Show toast and pulse effect
+    if(now){
+      const allTopics=getAllTopics(PHASES);
+      const topic=allTopics.find(t=>t.id===id);
+      setToast({message:`✨ ${topic?.name||'Topic'} completed!`,type:'success'});
+      setPulseKey(prev=>prev+1);
+    }
+  },[checked]);
+
+  const togglePhase=useCallback((id)=>{
+    setOpenPhases(prev=>prev.includes(id)?prev.filter(x=>x!==id):[...prev,id]);
+  },[]);
+
+  const addCustomTopic=useCallback((topic)=>{
+    setCustomTopics(prev=>[...prev,topic]);
+  },[]);
+
+  const streak=useMemo(()=>calcStreak(activity),[activity]);
+  const todayCount=activity[fmt(new Date())]||0;
+
+  return(
+    <div className={dark?'dark-theme':''} style={{minHeight:'100vh',background:dark?'#0f0a1a':'#fdf2f8'}}>
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <Header dark={dark} setDark={setDark} streak={streak} todayCount={todayCount} dailyGoal={dailyGoal} setDailyGoal={setDailyGoal} pulseKey={pulseKey}/>
+        <StatsBar phases={phases} checked={checked} dark={dark}/>
+        <Heatmap activity={activity} dark={dark}/>
+        <Analytics activity={activity} dark={dark}/>
+        <SearchBar query={query} setQuery={setQuery} onAdd={()=>setAddOpen(true)} dark={dark}/>
+        {filtered.map(p=>(
+          <PhaseCard key={p.id} phase={p} checked={checked} openPhases={openPhases}
+            togglePhase={togglePhase} onToggle={toggleTopic} onOpenNote={setNotesOpen} notes={notes} dark={dark}/>
+        ))}
+        {notesOpen&&<NotesModal topicId={notesOpen} notes={notes} setNotes={setNotes} onClose={()=>setNotesOpen(null)} dark={dark}/>}
+        {addOpen&&<AddTopicModal onClose={()=>setAddOpen(false)} onAdd={addCustomTopic} dark={dark}/>}
+        {toast&&<Toast message={toast.message} type={toast.type} onClose={()=>setToast(null)}/>}
+        <div className={`text-center text-xs mt-8 pb-4 ${dark?'ds':'text-gray-400'}`}>
+          Made with 💖 for AI learners • {new Date().getFullYear()}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
